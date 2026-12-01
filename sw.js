@@ -1,4 +1,4 @@
-/* Calculadora Combustível: funciona sem internet depois da primeira visita */
+/* Brasa: funciona sem internet depois da primeira visita */
 const V='cc-v43';
 const CORE=['/','/manifest.webmanifest','/icons/icon-192.png','/icons/icon-512.png','/icons/apple-touch-icon.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()));});
@@ -19,8 +19,8 @@ self.addEventListener('fetch',e=>{
 
 /* notificações: mostra e, ao tocar, abre o app no lugar certo */
 self.addEventListener('push',e=>{
-  let d={};try{d=e.data?e.data.json():{};}catch(err){d={t:'Calculadora Combustível',b:e.data?e.data.text():''};}
-  e.waitUntil(self.registration.showNotification(d.t||'Calculadora Combustível',{body:d.b||'',tag:d.tag||'cc',data:{u:d.u||'/'},icon:'/icons/icon-192.png',badge:'/icons/icon-192.png',lang:'pt-BR'}));
+  let d={};try{d=e.data?e.data.json():{};}catch(err){d={t:'Brasa',b:e.data?e.data.text():''};}
+  e.waitUntil(self.registration.showNotification(d.t||'Brasa',{body:d.b||'',tag:d.tag||'cc',data:{u:d.u||'/'},icon:'/icons/icon-192.png',badge:'/icons/icon-192.png',lang:'pt-BR'}));
 });
 self.addEventListener('notificationclick',e=>{
   e.notification.close();
