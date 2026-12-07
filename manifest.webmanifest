@@ -8,8 +8,8 @@
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#14100C",
-  "theme_color": "#14100C",
+  "background_color": "#0D0A08",
+  "theme_color": "#0D0A08",
   "categories": ["health", "sports", "fitness"],
   "icons": [
     {"src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
@@ -17,7 +17,8 @@
     {"src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
   ],
   "shortcuts": [
-    {"name": "Planejar sessão", "url": "/?app=1", "icons": [{"src": "/icons/icon-192.png", "sizes": "192x192"}]},
-    {"name": "Registrar treino", "url": "/?app=1#registrar", "icons": [{"src": "/icons/icon-192.png", "sizes": "192x192"}]}
+    {"name": "Planejar sessão", "short_name": "Planejar", "url": "/?app=1#planejar", "icons": [{"src": "/icons/icon-192.png", "sizes": "192x192"}]},
+    {"name": "Registrar treino", "short_name": "Registrar", "url": "/?app=1#registrar", "icons": [{"src": "/icons/icon-192.png", "sizes": "192x192"}]},
+    {"name": "Meu diário", "short_name": "Diário", "url": "/?app=1#diario", "icons": [{"src": "/icons/icon-192.png", "sizes": "192x192"}]}
   ]
 }
