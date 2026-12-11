@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0D0A08">
+<title>Voltando para o Brasa</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0D0A08;color:#F4EFE9;font:16px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;text-align:center;padding:24px}
+h1{font:900 34px/1 "Barlow Condensed",Impact,sans-serif;text-transform:uppercase;margin:0 0 10px}
+p{color:#B7ACA0;margin:0 0 22px}
+a{display:block;max-width:320px;margin:10px auto 0;padding:15px 20px;border-radius:14px;font-weight:800;text-decoration:none}
+.app{background:linear-gradient(135deg,#E0571A,#F5874A);color:#1A0E06}
+.web{border:1px solid #2B231C;color:#F5874A}
+[hidden]{display:none}
+</style>
+</head>
+<body>
+<main>
+  <h1>Voltando para o Brasa</h1>
+  <p id="txt">Abrindo o app...</p>
+  <div id="botoes" hidden>
+    <a class="app" id="abrirApp" href="#">Abrir no app</a>
+    <a class="web" id="abrirWeb" href="/">Abrir no navegador</a>
+  </div>
+</main>
+<script>
+/* Retorno de login (Google, links de e-mail), Strava, Garmin e pagamento feitos a partir do app instalado.
+   Repassa a mesma query e o mesmo hash para o app pelo esquema br.com.gabreutri.brasa://retorno.
+   Se o app não abrir em 1,5 s (não instalado ou bloqueado), oferece seguir no navegador. */
+(function(){
+  var resto=location.search+location.hash;
+  var app='br.com.gabreutri.brasa://retorno'+resto;
+  var web='https://app.gabreutri.com.br/'+resto;
+  document.getElementById('abrirApp').href=app;
+  document.getElementById('abrirWeb').href=web;
+  location.href=app;
+  setTimeout(function(){
+    if(document.hidden)return;
+    document.getElementById('txt').textContent='Se o app não abriu, toque abaixo.';
+    document.getElementById('botoes').hidden=false;
+  },1500);
+})();
+</script>
+</body>
+</html>
