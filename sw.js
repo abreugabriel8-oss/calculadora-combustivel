@@ -1,10 +1,10 @@
 /* Brasa: funciona sem internet depois da primeira visita */
-const V='cc-v71';
-const CORE=['/','/manifest.webmanifest','/icons/icon-192.png','/icons/icon-512.png','/icons/apple-touch-icon.png'];
+const V='cc-v72';
+const CORE=['/','/manifest.webmanifest','/icons/icon-192.png','/icons/icon-512.png','/icons/apple-touch-icon.png','/js/supabase-2.116.0.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
 const BYPASS=/supabase\.co|open-meteo\.com|umami\.is|garmin\.com/;
-const STATIC=/fonts\.googleapis\.com|fonts\.gstatic\.com|cdn\.jsdelivr\.net/;
+const STATIC=/fonts\.googleapis\.com|fonts\.gstatic\.com/;
 self.addEventListener('fetch',e=>{
   const r=e.request;if(r.method!=='GET')return;
   const u=new URL(r.url);if(BYPASS.test(u.hostname))return;
