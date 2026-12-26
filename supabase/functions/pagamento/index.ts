@@ -11,8 +11,8 @@ const admin = createClient(SUPA_URL, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
 const ORIGINS = ["https://app.gabreutri.com.br", "https://gabreutri.netlify.app"];
 const MP = "https://api.mercadopago.com";
 const PLANOS: Record<string, { valor: number; dias: number; titulo: string }> = {
-  mensal: { valor: 19.9, dias: 30, titulo: "Combustível Pro · 1 mês" },
-  anual: { valor: 119.0, dias: 365, titulo: "Combustível Pro · 1 ano" },
+  mensal: { valor: 19.9, dias: 30, titulo: "Brasa Pro · 1 mês" },
+  anual: { valor: 119.0, dias: 365, titulo: "Brasa Pro · 1 ano" },
 };
 
 function cors(req: Request) {
