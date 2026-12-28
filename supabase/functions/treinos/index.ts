@@ -1,6 +1,6 @@
 // Calculadora Combustível: trazer treino (Supabase Edge Function, COM verificação de JWT)
 // Ações (POST JSON, com login):
-//   cal_salvar {url}   guarda o link de calendário do TrainingPeaks (webcal:// ou https://)
+//   cal_salvar {url}   guarda o link de calendário do TrainingPeaks (webcal:// ou https://) ou do Garmin Connect
 //   cal_remover        apaga o link
 //   cal_eventos        lê o calendário e devolve treinos e provas (7 dias para trás, 60 para frente)
 //   ia_ler {texto?, imagem?: {tipo, dados}}  lê um treino escrito ou em foto e devolve a estrutura
@@ -31,11 +31,17 @@ function normUrl(u: string): string | null {
   try {
     const x = new URL(s);
     if (x.protocol !== "https:") return null;
+    if (x.username || x.password || x.port) return null;
+    // Garmin Connect: Calendário > Publicar calendário
+    if (x.hostname === "connect.garmin.com")
+      return /^\/(modern\/|app\/)?calendar\/export\/[a-f0-9]{16,64}\/?$/i.test(x.pathname) ? x.origin + x.pathname : null;
     if (!/(^|\.)trainingpeaks\.com$/i.test(x.hostname)) return null;
     if (!/\/ical\/[A-Za-z0-9]+\.ics$/i.test(x.pathname)) return null;
     return x.toString();
   } catch { return null; }
 }
+const origemDe = (u: string) => new URL(u).hostname === "connect.garmin.com" ? "garmin" : "trainingpeaks";
+const buscar = (u: string) => fetch(u, { headers: { "User-Agent": "Brasa/1.0 (+https://app.gabreutri.com.br)", "Accept": "text/calendar, */*" }, signal: AbortSignal.timeout(12000) });
 const unesc = (v: string) => v.replace(/\\n/gi, "\n").replace(/\\,/g, ",").replace(/\\;/g, ";").replace(/\\\\/g, "\\");
 function parseIcs(txt: string) {
   const lines = txt.replace(/\r\n/g, "\n").split("\n");
@@ -76,6 +82,16 @@ function evento(e: Record<string, string>) {
     min_plan: plan, min_real: real, km_plan: km, feito: real != null,
     prova: pr ? { prioridade: pr[1].toUpperCase(), nome: pr[2].trim() } : null,
   };
+}
+
+// O Garmin só informa data e nome. O UID dele não é garantido entre leituras, então a chave é data + nome.
+function eventosGarmin(evs: Record<string, string>[]) {
+  const vistos: Record<string, number> = {};
+  return evs.map(evento).filter((e) => e.data).map((e) => {
+    const titulo = e.titulo.slice(0, 160), k = `g|${e.data}|${titulo}`;
+    vistos[k] = (vistos[k] ?? 0) + 1;
+    return { ...e, uid: vistos[k] > 1 ? `${k}|${vistos[k]}` : k, titulo, esporte: null, prova: null, feito: false, fonte: "garmin" };
+  });
 }
 
 // ---------- leitura por IA ----------
@@ -162,11 +178,11 @@ Deno.serve(async (req) => {
       case "cal_salvar": {
         const url = normUrl(body.url);
         if (!url) return json(req, { error: "link_invalido" }, 400);
-        const t = await fetch(url, { signal: AbortSignal.timeout(12000) });
-        if (!t.ok) return json(req, { error: "link_nao_abre" }, 400);
+        const t = await buscar(url).catch(() => null);
+        if (!t || !t.ok) return json(req, { error: "link_nao_abre" }, 400);
         const txt = (await t.text()).slice(0, 2_000_000);
         if (!txt.includes("BEGIN:VCALENDAR")) return json(req, { error: "nao_e_calendario" }, 400);
-        const { error } = await admin.from("calendarios").upsert({ user_id: user.id, url });
+        const { error } = await admin.from("calendarios").upsert({ user_id: user.id, url, origem: origemDe(url) });
         if (error) return json(req, { error: "banco" }, 500);
         return json(req, { ok: true });
       }
@@ -177,14 +193,16 @@ Deno.serve(async (req) => {
       case "cal_eventos": {
         const { data: c } = await admin.from("calendarios").select("url").eq("user_id", user.id).maybeSingle();
         if (!c) return json(req, { conectado: false });
-        const t = await fetch(c.url, { signal: AbortSignal.timeout(12000) }).catch(() => null);
-        if (!t || !t.ok) return json(req, { conectado: true, error: "link_nao_abre", eventos: [] });
+        const origem = origemDe(c.url);
+        const t = await buscar(c.url).catch(() => null);
+        if (!t || !t.ok) return json(req, { conectado: true, origem, error: "link_nao_abre", eventos: [] });
         const txt = (await t.text()).slice(0, 2_000_000);
         const hoje = new Date(); const a = new Date(hoje); a.setDate(a.getDate() - 7); const b = new Date(hoje); b.setDate(b.getDate() + 60);
         const iso = (d: Date) => d.toISOString().slice(0, 10);
-        const eventos = parseIcs(txt).map(evento).filter((e) => e.data && e.data >= iso(a) && e.data <= iso(b) && (e.esporte || e.prova))
+        const todos = origem === "garmin" ? eventosGarmin(parseIcs(txt)) : parseIcs(txt).map(evento).filter((e) => e.esporte || e.prova);
+        const eventos = todos.filter((e) => e.data && e.data >= iso(a) && e.data <= iso(b))
           .sort((x, y) => (x.data + (x.hora ?? "")).localeCompare(y.data + (y.hora ?? "")));
-        return json(req, { conectado: true, eventos });
+        return json(req, { conectado: true, origem, eventos });
       }
       case "ia_ler": {
         if (!AKEY) return json(req, { error: "ia_desligada" }, 503);
